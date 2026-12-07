@@ -1,0 +1,61 @@
+
+/* Basic Page Settings */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #E0F2FE;
+    color: #1e293b;
+}
+
+/* Header Design */
+header {
+    background-color: #0EA5E9;
+    color: #FFFFFF;
+    padding: 30px;
+    text-align: center;
+}
+
+header h1 {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+header p {
+    font-size: 16px;
+}
+
+/* Main Content */
+main {
+    max-width: 900px;
+    margin: 40px auto;
+    background-color: #FFFFFF;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+main h2 {
+    color: #0284C7;
+    margin-bottom: 15px;
+}
+
+main p {
+    line-height: 1.6;
+}
+
+/* Mobile Responsive */
+@media (max-width: 600px) {
+    main {
+        margin: 20px;
+        padding: 25px;
+    }
+
+    header h1 {
+        font-size: 26px;
+    }
+}
