@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projectboard · Client Project Management Platform</title>
+<meta name="description" content="Manage projects, clients, tasks, milestones, time and reports in one place.">
+<style>
+[hidden]{display:none!important}
+:root{--bg:#f3f5f4;--card:#fff;--ink:#14231f;--mute:#5d6f69;--line:#dde4e1;--brand:#0f6b5c;--brand2:#0b4f44;--warn:#c2410c;--ok:#15803d;--info:#1d4ed8}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+#appwrap{display:flex;min-height:100vh}
+#appwrap aside{width:220px;background:var(--brand2);color:#e6f2ef;padding:20px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+#appwrap aside h1{font-size:1.25rem;padding:0 10px 18px;letter-spacing:.2px}
+#appwrap nav{display:flex;flex-direction:column;gap:2px;flex:1}
+#appwrap nav button{background:none;border:0;color:inherit;text-align:left;padding:10px 12px;border-radius:8px;font:inherit;cursor:pointer}
+#appwrap nav button:hover{background:rgba(255,255,255,.1)}
+#appwrap nav button.on{background:#fff;color:var(--brand2);font-weight:600}
+.link{background:none;border:0;color:#9fc7be;font-size:.8rem;cursor:pointer;text-align:left;padding:8px 12px}
+.content{flex:1;min-width:0;padding:22px 26px}
+#appwrap header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+#appwrap header h2{font-size:1.5rem}#today{color:var(--mute);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h3{font-size:1rem;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.stat b{display:block;font-size:1.7rem;color:var(--brand)}.stat span{color:var(--mute);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
+.chartbox{position:relative;height:240px}
+.bar{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.bar input{flex:1;min-width:160px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}
+.btn:hover{background:var(--brand2)}.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:4px 10px;font-size:.8rem}.btn.del{background:#fff;color:var(--warn);border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:.82rem}
+td.act{text-align:right;display:flex;gap:6px;justify-content:flex-end}
+.badge{padding:2px 9px;border-radius:99px;font-size:.78rem;background:#e8eeec}
+.badge.active,.badge.in-progress,.badge.medium{background:#dbeafe;color:var(--info)}
+.badge.completed,.badge.done{background:#dcfce7;color:var(--ok)}
+.badge.high,.badge.on-hold{background:#ffedd5;color:var(--warn)}
+.prog{height:8px;background:#e5ebe9;border-radius:9px;overflow:hidden;min-width:90px}
+.prog i{display:block;height:100%;background:var(--brand)}
+.list{list-style:none;padding:0}.list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.list small{color:var(--mute)}.late{color:var(--warn)}
+.empty{color:var(--mute);padding:14px 0}
+dialog{border:0;border-radius:12px;padding:22px;width:min(480px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(10,30,26,.5)}
+dialog h3{margin-bottom:12px}
+label{display:block;font-size:.82rem;color:var(--mute);margin:10px 0 4px}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:800px){
+ #appwrap{flex-direction:column}
+ #appwrap aside{width:100%;height:auto;position:static;padding:12px}
+ #appwrap nav{flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:4px}
+ #appwrap nav button{white-space:nowrap;padding:8px 12px}
+ .link{display:none}.content{padding:16px 12px}
+}
+@media print{#appwrap aside,.bar,.noprint{display:none}body{background:#fff}.content{padding:0}}
+
+.user{display:flex;flex-direction:column;gap:2px;font-size:.85rem;padding:0 4px}.user span{padding:6px 12px;font-weight:600}.user a{color:#9fc7be;padding:6px 12px;text-decoration:none}
+@media(max-width:800px){.user{flex-direction:row;flex-wrap:wrap}}
+
+/* Marketing site + login styles */
+html{scroll-behavior:smooth}
+.top{position:sticky;top:0;z-index:5;background:rgba(243,245,244,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .in,.sec .in,footer .in{max-width:1080px;margin:0 auto;padding:0 20px}
+.top .in{display:flex;align-items:center;justify-content:space-between;height:60px;gap:14px}
+.brand{font-weight:700;font-size:1.2rem;color:var(--brand2);text-decoration:none}
+.menu{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.menu a{color:var(--ink);text-decoration:none;font-size:.95rem}.menu a:hover{color:var(--brand)}
+a.btn{text-decoration:none;display:inline-block}.btn.wide{width:100%;margin-top:6px}
+.hero{background:var(--brand2);color:#fff;padding:70px 0}
+.hero .in{max-width:1080px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center}
+.hero h1{font-size:2.6rem;line-height:1.15;margin-bottom:14px}.hero p{color:#cfe5df;max-width:46ch;margin-bottom:22px}
+.hero .btn{background:#fff;color:var(--brand2);font-weight:600}.hero .btn.ghost{background:none;color:#fff;border:1px solid #6fa89c;margin-left:8px}
+.mock{background:#fff;color:var(--ink);border-radius:12px;padding:18px}
+.mock h4{margin-bottom:10px}.mock .row{display:flex;justify-content:space-between;font-size:.9rem;margin:10px 0 4px}
+.sec{padding:60px 0}.sec.alt{background:#fff}
+.sec h2{font-size:1.8rem;margin-bottom:8px}.sec .sub{color:var(--mute);margin-bottom:26px;max-width:60ch}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.feat .card h3{color:var(--brand)}.feat p{font-size:.92rem;color:var(--mute)}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;list-style:none;padding:0}
+.steps li{counter-increment:s;background:var(--bg);border-radius:10px;padding:16px}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.tech span{display:inline-block;background:#e8eeec;border-radius:99px;padding:4px 12px;margin:0 6px 6px 0;font-size:.85rem}
+#cform{display:grid;gap:4px}#cmsg{color:var(--ok);margin-top:8px}
+footer{background:var(--brand2);color:#cfe5df;padding:22px 0;font-size:.9rem}footer .in{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#loginpage{display:grid;place-items:center;min-height:100vh;padding:20px}
+.authbox{width:min(400px,100%);padding:26px}.authbox .brand{display:block;margin-bottom:14px}
+.tabs{display:flex;gap:4px;margin-bottom:6px}.tabs button{flex:1;padding:9px;border:0;border-bottom:2px solid var(--line);background:none;font:inherit;cursor:pointer}
+.tabs button.on{border-color:var(--brand);color:var(--brand);font-weight:600}
+.hint{font-size:.82rem;color:var(--mute);margin-top:14px}#err{min-height:1.2em;font-size:.88rem;margin-top:8px}
+@media(max-width:800px){.hero .in,.two{grid-template-columns:1fr}.hero h1{font-size:2rem}.menu .hide{display:none}}
+
+</style>
+</head>
+<body>
+<div id="sitepage">
+<header class="top"><div class="in">
+  <a class="brand" href="#home">Projectboard</a>
+  <nav class="menu">
+    <a class="hide" href="#features">Features</a><a class="hide" href="#how">How it works</a><a class="hide" href="#about">About</a><a class="hide" href="#contact">Contact</a>
+    <a href="#/login">Log in</a><a class="btn sm" href="#/login">Get started</a>
+  </nav>
+</div></header>
+
+<section class="hero" id="home"><div class="in">
+  <div>
+    <h1>Keep every client project on track.</h1>
+    <p>Plan projects, assign tasks, track milestones and hours, share files and report progress to clients, all from one simple dashboard.</p>
+    <a class="btn" href="#/login">Open the platform</a><a class="btn ghost" href="#features">See features</a>
+  </div>
+  <div class="mock" aria-hidden="true">
+    <h4>Project progress</h4>
+    <div class="row"><span>BrightMart Web Store</span><b>67%</b></div><div class="prog"><i style="width:67%"></i></div>
+    <div class="row"><span>GreenLeaf Mobile App</span><b>50%</b></div><div class="prog"><i style="width:50%"></i></div>
+    <div class="row"><span>Brand Refresh</span><b>90%</b></div><div class="prog"><i style="width:90%"></i></div>
+    <p style="margin-top:14px;font-size:.85rem;color:#5d6f69">Next deadline: Design approval in 10 days</p>
+  </div>
+</div></section>
+
+<section class="sec" id="features"><div class="in">
+  <h2>Everything a project manager needs</h2>
+  <p class="sub">One platform for your team and your clients, with no database or server to set up.</p>
+  <div class="feat">
+    <div class="card"><h3>Projects</h3><p>Create, update, delete and track projects with status, deadline and live progress.</p></div>
+    <div class="card"><h3>Tasks</h3><p>Assign work to team members, set priorities and follow each task from To Do to Done.</p></div>
+    <div class="card"><h3>Milestones</h3><p>Mark key delivery points and see which ones are pending or complete.</p></div>
+    <div class="card"><h3>Time tracking</h3><p>Log hours per project and team member, with totals ready for billing.</p></div>
+    <div class="card"><h3>Clients</h3><p>Keep client contacts together and log every conversation in the communication log.</p></div>
+    <div class="card"><h3>File sharing</h3><p>Attach documents to a project so the whole team can download them.</p></div>
+    <div class="card"><h3>Team collaboration</h3><p>Keep the team directory, roles and task ownership in one place.</p></div>
+    <div class="card"><h3>Reports</h3><p>Charts and a project summary you can export to CSV or print for clients.</p></div>
+  </div>
+</div></section>
+
+<section class="sec alt" id="how"><div class="in">
+  <h2>How it works</h2>
+  <p class="sub">From sign-up to your first report in a few minutes.</p>
+  <ol class="steps">
+    <li><b>Create your account</b><br>Sign up, or try the demo account.</li>
+    <li><b>Add clients and team</b><br>Enter who you work for and who does the work.</li>
+    <li><b>Plan the project</b><br>Create the project, then add tasks and milestones.</li>
+    <li><b>Track and report</b><br>Log time, follow the dashboard and export reports.</li>
+  </ol>
+</div></section>
+
+<section class="sec" id="about"><div class="in two">
+  <div>
+    <h2>About the project</h2>
+    <p class="sub">Projectboard is a web-based Client Project Management Platform built to improve project organization, team collaboration, client communication and progress tracking.</p>
+    <p>It is fully responsive, so it works on desktop, tablet and mobile. Data is stored in the browser with JavaScript arrays, objects and LocalStorage, so no database is required.</p>
+  </div>
+  <div class="card tech"><h3>Technologies used</h3>
+    <span>HTML5</span><span>CSS3</span><span>JavaScript</span><span>LocalStorage</span><span>Chart.js</span>
+  </div>
+</div></section>
+
+<section class="sec alt" id="contact"><div class="in two">
+  <div><h2>Contact us</h2><p class="sub">Questions or feedback? Send a message and we will reply by email.</p></div>
+  <form id="cform" class="card">
+    <label for="cn">Name</label><input id="cn" required>
+    <label for="ce">Email</label><input id="ce" type="email" required>
+    <label for="cm">Message</label><textarea id="cm" rows="4" required></textarea>
+    <button class="btn wide">Send message</button><p id="cmsg" role="status"></p>
+  </form>
+</div></section>
+
+<footer><div class="in"><span>© <span id="yr"></span> Projectboard. Client Project Management Platform.</span><span>HTML5 · CSS3 · JavaScript</span></div></footer>
+</div>
+<div id="loginpage" hidden>
+<div class="authbox card">
+  <a class="brand" href="#home">Projectboard</a>
+  <div class="tabs"><button id="lt1" class="on" type="button">Log in</button><button id="lt2" type="button">Create account</button></div>
+  <form id="lf">
+    <div id="lnm" hidden><label for="lname">Full name</label><input id="lname" autocomplete="name"></div>
+    <label for="lemail">Email</label><input id="lemail" type="email" required autocomplete="email">
+    <label for="lpw">Password</label><input id="lpw" type="password" minlength="6" required autocomplete="current-password">
+    <p id="lerr" class="late" role="alert"></p>
+    <button class="btn wide" id="lgo">Log in</button>
+  </form>
+  <p class="hint">Demo account: <b>demo@projectboard.com</b> / <b>demo123</b></p>
+</div>
+</div>
+<div id="appwrap" hidden>
+<aside>
+  <h1>Projectboard</h1>
+  <nav id="nav"></nav>
+  <div class="user"><span id="who"></span><a href="#home">Home</a><button class="link" id="reset">Reset demo data</button><button class="link" id="logout">Log out</button></div>
+</aside>
+<div class="content">
+  <header><h2 id="title"></h2><span id="today"></span></header>
+  <main id="app"></main>
+</div>
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <h3 id="dt"></h3>
+    <div id="fields"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" onclick="dlg.close()">Cancel</button>
+      <button class="btn">Save</button>
+    </div>
+  </form>
+</dialog>
+</div>
+<!-- Chart.js (needs internet; everything else works offline) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+
+document.getElementById('yr').textContent = new Date().getFullYear();
+document.getElementById('cform').onsubmit = e => {
+  e.preventDefault();
+  const list = JSON.parse(localStorage.getItem('cpmp_contact') || '[]');
+  list.push({ name: cn.value, email: ce.value, message: cm.value, at: new Date().toISOString() });
+  localStorage.setItem('cpmp_contact', JSON.stringify(list));
+  e.target.reset(); cmsg.textContent = 'Thanks! Your message has been saved.';
+};
+
+</script>
+<script>
+/* Simple front-end authentication using LocalStorage (demo only: not secure for real use) */
+const USERS = 'cpmp_users', SESSION = 'cpmp_session';
+const getUsers = () => JSON.parse(localStorage.getItem(USERS) || '[]');
+const me = () => JSON.parse(localStorage.getItem(SESSION) || 'null');
+const hash = s => btoa(unescape(encodeURIComponent(s)));
+if (!getUsers().length) localStorage.setItem(USERS, JSON.stringify([{ name: 'Demo Manager', email: 'demo@projectboard.com', pw: hash('demo123') }]));
+function register(name, email, pw) {
+  email = email.trim().toLowerCase();
+  const u = getUsers();
+  if (u.some(x => x.email === email)) return 'An account with this email already exists. Log in instead.';
+  u.push({ name: name.trim(), email, pw: hash(pw) });
+  localStorage.setItem(USERS, JSON.stringify(u));
+  return login(email, pw);
+}
+function login(email, pw) {
+  email = email.trim().toLowerCase();
+  const u = getUsers().find(x => x.email === email && x.pw === hash(pw));
+  if (!u) return 'Email or password is incorrect.';
+  localStorage.setItem(SESSION, JSON.stringify({ name: u.name, email: u.email }));
+  location.hash = '#/app';
+}
+
+/* Client Project Management Platform — data is kept in LocalStorage */
+let KEY, db;
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const todayStr = day(0);
+
+/* ---------- Schema: [key, label, type]; types: text, email, tel, date, number, textarea, file, ref:<collection>, sel:a,b,c ---------- */
+const S = {
+  projects:   { title: 'Projects',   f: [['name','Name','text'],['client','Client','ref:clients'],['status','Status','sel:Planning,Active,On Hold,Completed'],['deadline','Deadline','date'],['description','Description','textarea']] },
+  tasks:      { title: 'Tasks',      f: [['title','Task','text'],['project','Project','ref:projects'],['assignee','Assigned to','ref:team'],['priority','Priority','sel:Low,Medium,High'],['status','Status','sel:To Do,In Progress,Done'],['due','Due date','date']] },
+  milestones: { title: 'Milestones', f: [['title','Milestone','text'],['project','Project','ref:projects'],['due','Due date','date'],['status','Status','sel:Pending,Completed']] },
+  time:       { title: 'Time tracking', f: [['project','Project','ref:projects'],['member','Team member','ref:team'],['date','Date','date'],['hours','Hours','number'],['note','Note','text']] },
+  clients:    { title: 'Clients',    f: [['name','Name','text'],['company','Company','text'],['email','Email','email'],['phone','Phone','tel']] },
+  team:       { title: 'Team',       f: [['name','Name','text'],['role','Role','text'],['email','Email','email']] },
+  messages:   { title: 'Communication', f: [['project','Project','ref:projects'],['client','Client','ref:clients'],['from','Logged by','ref:team'],['date','Date','date'],['message','Message','text']] },
+  files:      { title: 'Files',      f: [['project','Project','ref:projects'],['by','Shared by','ref:team'],['file','File','file']] }
+};
+
+/* ---------- Data ---------- */
+const seed = () => ({
+  clients: [{ id: 'c1', name: 'Anita Rao', company: 'BrightMart', email: 'anita@brightmart.com', phone: '9876543210' },
+            { id: 'c2', name: 'David Paul', company: 'GreenLeaf Foods', email: 'david@greenleaf.com', phone: '9123456780' }],
+  team: [{ id: 't1', name: 'Arun Kumar', role: 'Project Manager', email: 'arun@team.com' },
+         { id: 't2', name: 'Priya S', role: 'Developer', email: 'priya@team.com' },
+         { id: 't3', name: 'Karthik R', role: 'Designer', email: 'karthik@team.com' }],
+  projects: [{ id: 'p1', name: 'BrightMart Web Store', client: 'c1', status: 'Active', deadline: day(30), description: 'E-commerce website redesign' },
+             { id: 'p2', name: 'GreenLeaf Mobile App', client: 'c2', status: 'Planning', deadline: day(60), description: 'Ordering app prototype' }],
+  tasks: [{ id: uid(), title: 'Design homepage', project: 'p1', assignee: 't3', priority: 'High', status: 'Done', due: day(-3) },
+          { id: uid(), title: 'Build product pages', project: 'p1', assignee: 't2', priority: 'High', status: 'In Progress', due: day(7) },
+          { id: uid(), title: 'Payment integration', project: 'p1', assignee: 't2', priority: 'Medium', status: 'To Do', due: day(18) },
+          { id: uid(), title: 'Wireframes', project: 'p2', assignee: 't3', priority: 'Medium', status: 'In Progress', due: day(5) },
+          { id: uid(), title: 'Requirement document', project: 'p2', assignee: 't1', priority: 'Low', status: 'Done', due: day(-5) }],
+  milestones: [{ id: uid(), title: 'Design approval', project: 'p1', due: day(10), status: 'Pending' },
+               { id: uid(), title: 'Prototype demo', project: 'p2', due: day(25), status: 'Pending' }],
+  time: [{ id: uid(), project: 'p1', member: 't2', date: day(-2), hours: 6, note: 'Product listing UI' },
+         { id: uid(), project: 'p1', member: 't3', date: day(-4), hours: 5, note: 'Homepage design' },
+         { id: uid(), project: 'p2', member: 't1', date: day(-6), hours: 3.5, note: 'Client meeting' }],
+  files: [],
+  messages: [{ id: uid(), project: 'p1', client: 'c1', from: 't1', date: day(-1), message: 'Client approved the homepage layout; waiting on product images.' }]
+});
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+const loadDB = () => { KEY = 'cpmp_data_v1_' + me().email; db = JSON.parse(localStorage.getItem(KEY) || 'null') || seed(); Object.keys(S).forEach(k => db[k] = db[k] || []); save(); };
+
+/* ---------- Helpers ---------- */
+const nameOf = (c, id) => { const o = db[c].find(x => x.id === id); return o ? (o.name || o.title) : '—'; };
+const cls = v => String(v).toLowerCase().replace(/\s+/g, '-');
+const progress = pid => { const t = db.tasks.filter(x => x.project === pid); return t.length ? Math.round(t.filter(x => x.status === 'Done').length / t.length * 100) : 0; };
+const hoursOf = f => db.time.filter(f).reduce((a, b) => a + b.hours, 0);
+const bar = p => `<div class="prog" title="${p}%"><i style="width:${p}%"></i></div>`;
+function cell(t, v) {
+  if (t.startsWith('ref:')) return esc(nameOf(t.slice(4), v));
+  if (t.startsWith('sel:')) return `<span class="badge ${cls(v)}">${esc(v)}</span>`;
+  if (t === 'file') return v ? `<a href="${v.data || '#'}" download="${esc(v.name)}">${esc(v.name)}</a> <small>(${Math.ceil(v.size / 1024)} KB)</small>` : '—';
+  return esc(v);
+}
+
+/* ---------- Navigation ---------- */
+const views = { dashboard, projects: () => crud('projects'), tasks: () => crud('tasks'), milestones: () => crud('milestones'),
+  time: () => crud('time'), clients: () => crud('clients'), team: () => crud('team'), files: () => crud('files'), messages: () => crud('messages'), reports };
+const labels = { dashboard: 'Dashboard', projects: 'Projects', tasks: 'Tasks', milestones: 'Milestones', time: 'Time tracking', clients: 'Clients', team: 'Team', files: 'Files', messages: 'Communication', reports: 'Reports' };
+let cur = 'dashboard', charts = [];
+$('#nav').innerHTML = Object.keys(labels).map(k => `<button data-v="${k}">${labels[k]}</button>`).join('');
+$('#nav').onclick = e => e.target.dataset.v && go(e.target.dataset.v);
+$('#today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+$('#reset').onclick = () => { if (confirm('Replace all data with the demo data?')) { db = seed(); save(); go('dashboard'); } };
+function go(v) {
+  cur = v; charts.forEach(c => c.destroy()); charts = [];
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#title').textContent = labels[v]; views[v]();
+}
+function chart(id, type, lab, data, name, colors) {
+  if (typeof Chart === 'undefined') { $('#' + id).parentNode.innerHTML = '<p class="empty">Chart.js could not load (check your internet connection).</p>'; return; }
+  charts.push(new Chart($('#' + id), { type, data: { labels: lab, datasets: [{ label: name, data, backgroundColor: colors || ['#0f6b5c', '#1d4ed8', '#c2410c', '#7c3aed', '#ca8a04'] }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: type === 'bar' ? { y: { beginAtZero: true, ticks: { precision: 0 } } } : {}, plugins: { legend: { display: type === 'doughnut' } } } }));
+}
+
+/* ---------- Dashboard ---------- */
+function dashboard() {
+  const T = db.tasks, done = T.filter(t => t.status === 'Done').length;
+  const upcoming = [
+    ...T.filter(t => t.status !== 'Done').map(t => ({ n: t.title, p: nameOf('projects', t.project), d: t.due, k: 'Task' })),
+    ...db.milestones.filter(m => m.status !== 'Completed').map(m => ({ n: m.title, p: nameOf('projects', m.project), d: m.due, k: 'Milestone' })),
+    ...db.projects.filter(p => p.status !== 'Completed').map(p => ({ n: p.name, p: nameOf('clients', p.client), d: p.deadline, k: 'Project' }))
+  ].sort((a, b) => a.d.localeCompare(b.d)).slice(0, 7);
+  $('#app').innerHTML = `
+  <div class="stats">
+    <div class="card stat"><b>${db.projects.length}</b><span>Projects (${db.projects.filter(p => p.status === 'Active').length} active)</span></div>
+    <div class="card stat"><b>${T.length - done}</b><span>Open tasks</span></div>
+    <div class="card stat"><b>${T.length ? Math.round(done / T.length * 100) : 0}%</b><span>Tasks completed</span></div>
+    <div class="card stat"><b>${db.clients.length}</b><span>Clients</span></div>
+    <div class="card stat"><b>${hoursOf(() => true)}</b><span>Hours logged</span></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Task status</h3><div class="chartbox"><canvas id="c1"></canvas></div></div>
+    <div class="card"><h3>Team performance (tasks done)</h3><div class="chartbox"><canvas id="c2"></canvas></div></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Project progress</h3>${db.projects.map(p => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between"><span>${esc(p.name)}</span><small>${progress(p.id)}%</small></div>${bar(progress(p.id))}</div>`).join('') || '<p class="empty">No projects yet.</p>'}</div>
+    <div class="card"><h3>Upcoming deadlines</h3><ul class="list">${upcoming.map(u => `<li><span>${esc(u.n)} <small>${u.k} · ${esc(u.p)}</small></span><span class="${u.d < todayStr ? 'late' : ''}">${u.d}</span></li>`).join('') || '<li class="empty">Nothing due.</li>'}</ul></div>
+  </div>`;
+  chart('c1', 'doughnut', ['To Do', 'In Progress', 'Done'], ['To Do', 'In Progress', 'Done'].map(s => T.filter(t => t.status === s).length), 'Tasks', ['#94a3b8', '#1d4ed8', '#15803d']);
+  chart('c2', 'bar', db.team.map(m => m.name), db.team.map(m => T.filter(t => t.assignee === m.id && t.status === 'Done').length), 'Done tasks');
+}
+
+/* ---------- Generic CRUD view ---------- */
+function crud(n, q = '') {
+  const s = S[n], cols = s.f.filter(f => f[2] !== 'textarea');
+  const rows = db[n].filter(r => JSON.stringify(r).toLowerCase().includes(q.toLowerCase()));
+  const extra = n === 'time' ? `<p style="margin-top:10px"><b>Total: ${db.time.reduce((a, b) => a + b.hours, 0)} hours</b></p>` : '';
+  $('#app').innerHTML = `<div class="bar"><input id="q" placeholder="Search ${s.title.toLowerCase()}…" value="${esc(q)}"><button class="btn" onclick="openForm('${n}')">Add ${s.title.toLowerCase()}</button></div>
+  <div class="card scroll"><table><thead><tr>${cols.map(f => `<th>${f[1]}</th>`).join('')}${n === 'projects' ? '<th>Progress</th>' : ''}<th></th></tr></thead><tbody>
+  ${rows.map(r => `<tr>${cols.map(f => `<td class="${n === 'tasks' && f[0] === 'due' && r.status !== 'Done' && r.due < todayStr ? 'late' : ''}">${cell(f[2], r[f[0]])}</td>`).join('')}${n === 'projects' ? `<td>${bar(progress(r.id))}</td>` : ''}
+  <td class="act"><button class="btn sm ghost" onclick="openForm('${n}','${r.id}')">Edit</button><button class="btn sm del" onclick="del('${n}','${r.id}')">Delete</button></td></tr>`).join('')}
+  </tbody></table>${rows.length ? '' : `<p class="empty">Nothing here yet. Use “Add ${s.title.toLowerCase()}” to create the first one.</p>`}${extra}</div>`;
+  const i = $('#q'); i.oninput = () => crud(n, i.value);
+  if (q) { i.focus(); i.setSelectionRange(q.length, q.length); }
+}
+function del(n, id) {
+  if (!confirm('Delete this record?')) return;
+  db[n] = db[n].filter(x => x.id !== id);
+  const link = { projects: 'project', clients: 'client', team: 'assignee' }[n];
+  if (n === 'projects') ['tasks', 'milestones', 'time', 'files', 'messages'].forEach(c => db[c] = db[c].filter(x => x.project !== id));
+  if (n === 'clients') db.projects.forEach(p => { if (p.client === id) p.client = ''; });
+  save(); go(cur);
+}
+function openForm(n, id) {
+  const s = S[n], r = id ? db[n].find(x => x.id === id) : {};
+  $('#dt').textContent = (id ? 'Edit ' : 'Add ') + s.title.toLowerCase();
+  $('#fields').innerHTML = s.f.map(([k, l, t]) => {
+    const v = r[k] ?? '', opt = (val, text, sel) => `<option value="${esc(val)}" ${sel ? 'selected' : ''}>${esc(text)}</option>`; let i;
+    if (t.startsWith('ref:')) i = `<select name="${k}" required>${db[t.slice(4)].map(o => opt(o.id, o.name, o.id === v)).join('')}</select>`;
+    else if (t.startsWith('sel:')) i = `<select name="${k}">${t.slice(4).split(',').map(o => opt(o, o, o === v)).join('')}</select>`;
+    else if (t === 'textarea') i = `<textarea name="${k}" rows="3">${esc(v)}</textarea>`;
+    else if (t === 'file') i = `<input type="file" name="${k}" ${id ? '' : 'required'}>`;
+    else i = `<input name="${k}" type="${t}" value="${esc(v)}" required ${t === 'number' ? 'step="0.25" min="0"' : ''}>`;
+    return `<label>${l}</label>${i}`;
+  }).join('');
+  $('#form').onsubmit = async e => {
+    e.preventDefault();
+    const d = new FormData($('#form')), o = id ? r : { id: uid() };
+    for (const [k, , t] of s.f) {
+      if (t === 'file') {
+        const f = d.get(k);
+        if (f && f.size) o[k] = { name: f.name, size: f.size, data: f.size < 400000 ? await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(f); }) : '' };
+      } else o[k] = t === 'number' ? +d.get(k) : d.get(k);
+    }
+    if (!id) db[n].push(o);
+    save(); $('#dlg').close(); go(cur);
+  };
+  $('#dlg').showModal();
+}
+
+/* ---------- Reports ---------- */
+function reportRows() {
+  return db.projects.map(p => {
+    const t = db.tasks.filter(x => x.project === p.id), m = db.milestones.filter(x => x.project === p.id);
+    return { Project: p.name, Client: nameOf('clients', p.client), Status: p.status, Deadline: p.deadline, Tasks: t.length, Done: t.filter(x => x.status === 'Done').length,
+      Progress: progress(p.id) + '%', Milestones: `${m.filter(x => x.status === 'Completed').length}/${m.length}`, Hours: hoursOf(x => x.project === p.id) };
+  });
+}
+function reports() {
+  const R = reportRows(), keys = R.length ? Object.keys(R[0]) : [];
+  $('#app').innerHTML = `<div class="bar noprint"><button class="btn" onclick="exportCSV()">Export CSV</button><button class="btn ghost" onclick="window.print()">Print report</button></div>
+  <div class="card scroll"><h3>Project summary</h3><table><thead><tr>${keys.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${R.map(r => `<tr>${keys.map(k => `<td>${esc(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="grid" style="margin-top:14px"><div class="card"><h3>Hours by project</h3><div class="chartbox"><canvas id="r1"></canvas></div></div>
+  <div class="card"><h3>Hours by team member</h3><div class="chartbox"><canvas id="r2"></canvas></div></div></div>`;
+  chart('r1', 'bar', db.projects.map(p => p.name), db.projects.map(p => hoursOf(x => x.project === p.id)), 'Hours');
+  chart('r2', 'bar', db.team.map(m => m.name), db.team.map(m => hoursOf(x => x.member === m.id)), 'Hours');
+}
+function exportCSV() {
+  const R = reportRows(); if (!R.length) return;
+  const csv = [Object.keys(R[0]).join(','), ...R.map(r => Object.values(r).map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'project-report.csv'; a.click();
+}
+
+$('#logout').onclick = () => { localStorage.removeItem(SESSION); location.hash = '#/login'; };
+function initApp() { loadDB(); $('#who').textContent = me().name; go('dashboard'); }
+
+
+/* ---------- Login form + page routing (#/login, #/app, otherwise the public site) ---------- */
+let reg = false;
+function mode(r) { reg = r; $('#lnm').hidden = !r; $('#lname').required = r; $('#lgo').textContent = r ? 'Create account' : 'Log in'; $('#lt1').classList.toggle('on', !r); $('#lt2').classList.toggle('on', r); $('#lerr').textContent = ''; }
+$('#lt1').onclick = () => mode(false); $('#lt2').onclick = () => mode(true);
+$('#lf').onsubmit = e => { e.preventDefault(); $('#lerr').textContent = (reg ? register($('#lname').value, $('#lemail').value, $('#lpw').value) : login($('#lemail').value, $('#lpw').value)) || ''; };
+function route() {
+  const h = location.hash;
+  if (h === '#/login' && me()) { location.hash = '#/app'; return; }
+  if (h === '#/app' && !me()) { location.hash = '#/login'; return; }
+  const v = h === '#/login' ? 'loginpage' : h === '#/app' ? 'appwrap' : 'sitepage';
+  ['sitepage', 'loginpage', 'appwrap'].forEach(i => $('#' + i).hidden = i !== v);
+  if (v === 'appwrap') initApp();
+  if (v !== 'sitepage') scrollTo(0, 0);
+}
+addEventListener('hashchange', route); route();
+
+</script>
+</body>
+</html>
